@@ -1,0 +1,108 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THP Kids | Children’s church at Higher Place Church</title>
+<meta name="description" content="Register, check in and collect your child at THP Kids, the children’s ministry of Higher Place Church.">
+<meta property="og:title" content="THP Kids | Higher Place Church"><meta property="og:image" content="/hero.webp">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#3b1f5e;--red:#d7263d;--sun:#ffc53d;--mint:#137a69}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 'Nunito Sans',sans-serif;background:#f7f4fc;color:#24143a}
+h1,h2,h3{font-family:Fredoka,sans-serif;line-height:1.15;color:var(--plum);margin:.6em 0 .4em}h1{font-size:clamp(2rem,8vw,3.6rem)}
+header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#fff;border-bottom:5px solid var(--sun)}header img{height:54px;margin-right:auto}
+main{max-width:900px;margin:auto;padding:16px}img{max-width:100%}
+a{color:var(--plum)}.btn{display:inline-block;border:0;border-radius:40px;padding:11px 18px;margin:4px 4px 4px 0;background:var(--plum);color:#fff;font:700 15px Fredoka,sans-serif;cursor:pointer;text-decoration:none;transition:transform .15s}
+.btn:hover{transform:translateY(-2px) rotate(-1deg)}.btn:active{transform:scale(.93)}.red{background:var(--red)}.green{background:var(--mint)}.sun{background:var(--sun);color:#24143a}
+input,textarea,select{width:100%;padding:11px;border:2px solid #d5c9e8;border-radius:12px;font:inherit;margin:2px 0 10px;background:#fff}input:focus,textarea:focus{border-color:var(--red);outline:3px solid var(--sun)}
+input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-right:8px}
+.card{background:#fff;border-radius:22px;padding:18px;margin:16px 0;box-shadow:0 6px 0 #e4dbf2}
+.hero{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:40px 40px 40px 6px}
+.verse{background:var(--plum);color:#fff;border-radius:26px;padding:22px;font:500 1.25rem Fredoka}
+.face{width:96px;height:96px;object-fit:cover;border-radius:50%;border:4px solid var(--sun);float:right}
+dialog{border:0;border-radius:22px;padding:22px;max-width:340px}dialog::backdrop{background:#24143acc}
+.confetti{position:fixed;top:-12px;width:10px;height:16px;animation:fall 1.8s ease-in forwards;pointer-events:none}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+#cookie{position:fixed;bottom:0;left:0;right:0;background:#24143a;color:#fff;padding:12px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{header,.btn,form,#cookie,.noprint,details{display:none!important}.card{box-shadow:none}body.one .card:not(.print){display:none}}
+</style></head><body>
+<header><a href="#home"><img src="/logo.webp" alt="Higher Place Church"></a><a class="btn sun" href="#register">Register</a><a class="btn" href="#parent">Parents</a><a class="btn" href="#staff">Team</a></header>
+<main id="m"></main><dialog id="d"></dialog>
+<script>
+const $=s=>document.querySelector(s),m=$('#m');
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const link=s=>h(s).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+let auth=store.get('auth'),data=null,find='';
+const day=t=>new Date(t).toLocaleDateString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',year:'numeric'});
+const age=d=>{const a=new Date(d),n=new Date();let x=(n.getFullYear()-a.getFullYear())*12+n.getMonth()-a.getMonth()-(n.getDate()<a.getDate()?1:0);return `${Math.floor(x/12)} years ${x%12} months`};
+const state=k=>{const e=data.events.find(e=>e.kid==k.id&&(e.t=='in'||e.t=='out'));return e&&day(e.at)==day(Date.now())?e.t:''};
+function party(){for(let i=0;i<50;i++){const c=document.createElement('i');c.className='confetti';c.style.cssText=`left:${Math.random()*100}vw;background:${['#d7263d','#ffc53d','#137a69','#8a4fd0'][i%4]};animation-delay:${Math.random()/2}s`;document.body.append(c);setTimeout(()=>c.remove(),2500)}}
+async function api(o){const r=await fetch('/api',{method:'POST',body:JSON.stringify({auth,...o})}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function act(o,cheer){try{data=await api(o);draw();if(cheer)party()}catch(e){alert(e.message)}}
+const F=(n,l,t='text',v='',r='required')=>`<label>${l}<input name="${n}" type="${t}" value="${h(v)}" ${r}></label>`;
+const vals=f=>Object.fromEntries(new FormData(f));
+async function photo(file){if(!file||!file.size)return;const i=await createImageBitmap(file),s=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
+const profile=k=>F('surname','Child’s surname','text',k.surname,'')+F('dob','Date of birth *','date',k.dob)+F('email','Parent email *','email',k.email)+`<label>About your child<textarea name="about">${h(k.about)}</textarea></label>`+F('allergies','Allergies or medical needs','text',k.allergies,'')+`<label>Photo<input type="file" name="file" accept="image/*"></label><p><label><input type="checkbox" name="photoOk" ${k.photoOk?'checked':''}>I agree to my child’s photo being stored (optional)</label></p>`;
+async function kidForm(f){const k=vals(f);k.photo=k.photoOk?await photo(f.file.files[0]):'';if(k.photo===undefined)delete k.photo;delete k.file;k.photoOk=!!k.photoOk;return k}
+const pages={
+home:()=>`<h1>Little hearts, safe hands, big faith</h1><p>THP Kids looks after your children while you enjoy the service.</p><img class="hero" src="/hero.webp" alt="THP Kids singing together" width="1440" height="958">
+<p class="verse">“Allow the little children, and don’t forbid them to come to me; for the Kingdom of Heaven belongs to ones like these.” Matthew 19:14</p>
+<div class="card"><h2>Your Sunday in three steps</h2><ol><li><b>Register once.</b> For example: you “Grace”, child “Joy”. The team approves you and sends the church code.</li><li><b>Check in.</b> Tap Parents, enter your details, press Check in, then Yes.</li><li><b>Collect.</b> Scan the QR code at the door, press Check out and show the green tick to a team member.</li></ol></div>
+<img class="hero" src="/stage.webp" alt="THP Kids on stage" loading="lazy" width="1440" height="958"><p class="verse">“Train up a child in the way he should go, and when he is old he will not depart from it.” Proverbs 22:6</p><a href="#privacy">Privacy and cookies</a>`,
+register:()=>`<h1>Join the THP Kids family</h1><form id="reg" class="card">${F('child','Child’s first name *')}${F('parent','Your first name *')}${F('phone','Mobile / WhatsApp number *','tel')}${profile({})}<p><label><input type="checkbox" name="consent" required>I am the parent or guardian and agree to the <a href="#privacy">privacy notice</a> *</label></p><button class="btn red">Register my child</button></form>`,
+privacy:()=>`<h1>Privacy and cookies</h1><div class="card"><p>Higher Place Church uses your details only to care for your child, keep them safe and contact you (UK GDPR and EU GDPR). Legal basis: your consent. Health and photo details are optional and used only with consent.</p><p>Data is seen by approved church team members and stored with Cloudflare. We do not sell it. It is kept while your child attends; ask the church to see, correct or delete it at any time, or to withdraw consent. You may also complain to the ICO (ico.org.uk).</p><p>We set no advertising or tracking cookies. Your browser only stores what you choose: sign-in and saved copies (deleted after 7 days). Fonts load from Google.</p></div>`,
+parent:()=>data?portal():login('parent'),
+staff:()=>data?portal():login('staff'),
+checkout:()=>data?portal():login('parent')};
+function login(r){const saved=store.get('copy');if(saved&&Date.now()-saved.at>6048e5)store.del('copy');
+return `<h1>${r=='parent'?'Parent check in and out':'Team sign in'}</h1><form id="login" class="card">${r=='parent'?F('parent','Your first name')+F('child','Child’s first name')+F('code','Church code','password')+F('last4','Last 4 digits of your mobile','tel'):`<label>I am a<select name="role"><option value="staff">Volunteer</option><option value="admin">Admin</option></select></label>`+F('name','Your name (volunteers)','text','','')+F('code','Volunteer code','password','','')+F('pw','Admin password (first time: create one, 10+ characters)','password','','')}<p><label><input type="checkbox" name="keep">Keep me signed in on this device</label></p><button class="btn red">Sign in</button></form>`+(r=='parent'&&saved&&Date.now()-saved.at<6048e5?`<div class="card"><h3>Saved copy</h3><p>Deleted 7 days after saving. Print or save as PDF to keep it.</p>${saved.html}<button class="btn" data-a="print">Print / save PDF</button></div>`:'')}
+function card(k){const s=state(k),ev=data.events.filter(e=>e.kid==k.id||e.kid==0),staff=data.role!='parent',ad=data.role=='admin';
+const list=(t,title,empty)=>`<h3>${title}</h3><ul>${ev.filter(e=>e.t==t).slice(0,12).map(e=>`<li>${link(e.x)} <small>(${day(e.at)}, ${h(e.who)})</small></li>`).join('')||`<li>${empty}</li>`}</ul>`;
+const msg=`Hello ${k.parent}, this is THP Kids about ${k.child}. `;
+return `<article class="card" data-id="${k.id}" data-n="${h((k.child+' '+k.surname).toLowerCase())}" data-s="${s}">${k.photo?`<img class="face" src="${h(k.photo)}" alt="">`:''}<h2>${h(k.child)} ${h(k.surname)}</h2><p>${age(k.dob)}. Parent: ${h(k.parent)}<br><b>${s=='in'?'✅ Checked in today':s=='out'?'🏠 Collected today':'Not checked in today'}</b></p>
+${k.allergies?`<p style="color:var(--red)"><b>Medical: ${h(k.allergies)}</b></p>`:''}<p>${h(k.about)}</p>
+${k.approved?`<button class="btn ${s=='in'?'red':'green'}" data-a="${s=='in'?'out':'in'}">${s=='in'?'Check out':'Check in'}</button>`:ad?'<button class="btn sun" data-a="approve">Approve</button>':'<b>Awaiting admin approval</b>'}
+${list('obs','What we noticed','Nothing yet')}${list('note','Notes and media links','No notes yet')}${list('lesson','What we learned','No session summary yet')}
+<form class="note"><textarea name="text" required placeholder="e.g. Joy slept late today. Song: https://…"></textarea>${staff?'<label><input type="checkbox" name="obs">Save as observation</label> ':''}<button class="btn">Add note</button></form>
+<details><summary>Edit profile</summary><form class="edit">${profile(k)}<button class="btn">Save profile</button></form></details>
+<button class="btn sun" data-a="one">Print / PDF</button><button class="btn sun" data-a="share">Share</button>${staff?'':'<button class="btn sun" data-a="keep">Save on this phone for 7 days</button>'}
+${ad?`<details><summary>Message parent</summary><select class="tpl"><option>We missed ${h(k.child)} today. Is everything OK?</option><option>Could we have a quick chat about today’s session?</option><option>${h(k.child)} did brilliantly today!</option><option>Reminder: THP Kids is on this Sunday.</option></select><textarea class="extra" placeholder="Add more, including links"></textarea><button class="btn green" data-a="wa">WhatsApp</button><button class="btn" data-a="mail">Email</button><button class="btn green" data-a="code">Send church code</button><button class="btn red" data-a="delete">Delete child</button></details>`:''}</article>`}
+function portal(){const staff=data.role!='parent';
+return `<h1>${staff?'Today at THP Kids':'Your children'}</h1><button class="btn" data-a="signout">Sign out</button><button class="btn" data-a="refresh">Refresh</button>
+${staff?`<div class="card noprint"><input id="find" placeholder="Search by name" value="${h(find)}"><button class="btn sun" data-a="missing">Show not checked in</button><form id="lesson"><textarea name="text" required placeholder="What was taught today? e.g. David and Goliath. Video: https://…"></textarea><button class="btn">Post to all parents</button></form></div>`:''}
+${data.role=='admin'?`<details class="card noprint"><summary><b>Admin tools</b>: codes, Excel, QR</summary><form id="codes">${F('code','Parent church code (6+). Reset: thp2000','text',data.codes.code)}${F('vcode','Volunteer code (6+). Set this before volunteers sign in','text',data.codes.vcode,'')}<button class="btn">Save codes</button></form><button class="btn green" data-a="xlsx">Download Excel</button><button class="btn" data-a="qr">Make check-out QR</button><div id="qr"></div></details>`:''}
+${data.kids.map(card).join('')||'<p class="card">No children yet. Ask parents to tap Register.</p>'}`}
+function filter(only){document.querySelectorAll('article').forEach(a=>a.hidden=!a.dataset.n.includes(find.toLowerCase())||(only&&a.dataset.s!=''))}
+function draw(){const p=location.hash.slice(1)||'home';m.innerHTML=(pages[p]||pages.home)();if(find&&data)filter()}
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+const ask=t=>new Promise(ok=>{const d=$('#d');d.innerHTML=`<h3>${h(t)}</h3><form method="dialog"><button class="btn green" value="y">Yes</button><button class="btn" value="">No</button></form>`;d.returnValue='';d.onclose=()=>ok(d.returnValue=='y');d.showModal()});
+document.onsubmit=async e=>{const f=e.target;if(f.method=='dialog')return;e.preventDefault();const v=vals(f),id=f.closest('article')?.dataset.id;
+try{if(f.id=='reg'){await api({a:'register',kid:await kidForm(f),consent:true});party();m.innerHTML='<div class="card"><h1>You’re in the queue!</h1><p>Once the team approves you, they’ll send the church code by email or WhatsApp.</p></div>'}
+else if(f.id=='login'){auth={role:'parent',...v};data=await api({a:'view'});if(v.keep)store.set('auth',auth);draw();party()}
+else if(f.id=='codes')await act({a:'codes',...v},1);
+else if(f.id=='lesson')await act({a:'lesson',...v},1);
+else if(f.className=='note')await act({a:'note',id,...v},1);
+else await act({a:'save',id,kid:await kidForm(f)},1)}catch(x){alert(x.message)}};
+document.oninput=e=>{if(e.target.id=='find'){find=e.target.value;filter()}};
+document.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,el=b.closest('article'),id=el?.dataset.id,k=data?.kids.find(k=>k.id==id);
+if(a=='in'||a=='out'){if(await ask(`Check ${a} ${k.child}?`))await act({a,id},1)}
+if(a=='approve')act({a,id},1);
+if(a=='delete'&&await ask(`Permanently delete ${k.child}?`))act({a,id});
+if(a=='signout'){store.del('auth');auth=data=null;draw()}
+if(a=='refresh')act({a:'view'});
+if(a=='missing')filter(1);
+if(a=='print'){print()}
+if(a=='one'){document.body.classList.add('one');el.classList.add('print');print();document.body.classList.remove('one');el.classList.remove('print')}
+const text=k?[`${k.child} ${k.surname}, ${age(k.dob)}`,k.about,...data.events.filter(e=>e.kid==k.id&&(e.t=='obs'||e.t=='note')).map(e=>day(e.at)+': '+e.x)].join('\n'):'';
+if(a=='share'){navigator.share?navigator.share({text}).catch(()=>{}):navigator.clipboard.writeText(text).then(()=>alert('Copied'))}
+if(a=='keep'){const c=el.cloneNode(true);c.querySelectorAll('form,button,details').forEach(x=>x.remove());store.set('copy',{at:Date.now(),html:c.outerHTML});alert('Saved. It will be deleted after 7 days.')}
+if(['wa','mail','code'].includes(a)){const t=`Hello ${k.parent}, `+(a=='code'?`your THP Kids church code is ${data.codes.code}. Sign in at ${location.origin}/#parent`:el.querySelector('.tpl').value+' '+el.querySelector('.extra').value);
+if(a=='mail'||(a=='code'&&!await ask('Send by WhatsApp? (No = email)')))location.href=`mailto:${encodeURIComponent(k.email)}?subject=THP%20Kids&body=${encodeURIComponent(t)}`;else open(`https://wa.me/${k.phone.replace(/\D/g,'').replace(/^0/,'44')}?text=${encodeURIComponent(t)}`)}
+if(a=='qr'){await load('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');const q=$('#qr');q.innerHTML='';new QRCode(q,{text:location.origin+'/#checkout',width:600,height:600});setTimeout(()=>{const u=q.querySelector('canvas').toDataURL();q.innerHTML=`<img src="${u}" width="260" alt="Check-out QR"><br><a class="btn" download="thp-checkout-qr.png" href="${u}">Download to print</a>`},100)}
+if(a=='xlsx'){await load('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const w=XLSX.utils.book_new(),name=i=>data.kids.find(k=>k.id==i)?.child||'All';
+const tab=(n,r)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(r),n);
+tab('Children',data.kids.map(k=>({Child:k.child,Surname:k.surname,Age:age(k.dob),DOB:k.dob,Parent:k.parent,Phone:k.phone,Email:k.email,About:k.about,Medical:k.allergies,Approved:k.approved?'Yes':'No',Consented:k.consentAt})));
+for(const[n,t]of[['Attendance',['in','out']],['Observations',['obs']],['Notes',['note']],['Lessons',['lesson']]])tab(n,data.events.filter(e=>t.includes(e.t)).map(e=>({Date:day(e.at),Time:new Date(e.at).toLocaleTimeString('en-GB'),Child:name(e.kid),Type:e.t,Details:e.x,By:e.who})));
+XLSX.writeFile(w,'THP-Kids.xlsx')}};
+onhashchange=draw;draw();
+if(auth)act({a:'view'});
+if(!store.get('ok')){const c=document.createElement('div');c.id='cookie';c.innerHTML='We only use essential storage, no tracking. <a style="color:#ffc53d" href="#privacy">Read more</a> <button class="btn sun">OK</button>';c.querySelector('button').onclick=()=>{store.set('ok',1);c.remove()};document.body.append(c)}
+</script></body></html>
